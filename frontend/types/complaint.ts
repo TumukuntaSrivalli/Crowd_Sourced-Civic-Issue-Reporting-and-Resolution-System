@@ -20,6 +20,17 @@ export type ComplaintStatus =
   | "Resolved"
   | "Rejected";
 
+export type PriorityLevel = "Critical" | "High" | "Medium" | "Low";
+
+export interface PriorityFactors {
+  severity: number;        // 0-100
+  safetyRisk: number;      // 0-100
+  affectedPeople: number;  // 0-100
+  complaintAge: number;    // 0-100
+  isSafetyOverride?: boolean;
+  safetyRiskType?: "Confirmed" | "Reported" | "AI-Estimated";
+}
+
 export interface Complaint {
   id?: string;
 
@@ -33,11 +44,22 @@ export interface Complaint {
 
   assignedTo?: string;
 
-department?: string;
+  department?: string;
 
-recommendedOfficer?: string;
+  recommendedOfficer?: string;
 
-priorityScore?: number;
+  // AI-Powered Priority Scoring Fields (0-100)
+  priorityScore?: number;
+  priorityLevel?: PriorityLevel;
+  priorityFactors?: PriorityFactors;
+  priorityReason?: string;
+  priorityReasons?: string[];
+  recommendedDepartment?: string;
+  priorityCalculatedAt?: any;
+  priorityNeedsReview?: boolean;
+  priorityAlgorithmVersion?: string;
+  isProvisional?: boolean;
+
   aiCategory?: string;
   aiSeverity?: "Low" | "Medium" | "High";
   aiConfidence?: number;
@@ -51,5 +73,6 @@ priorityScore?: number;
   location: {
     latitude: number;
     longitude: number;
+    area?: string;
   };
 }

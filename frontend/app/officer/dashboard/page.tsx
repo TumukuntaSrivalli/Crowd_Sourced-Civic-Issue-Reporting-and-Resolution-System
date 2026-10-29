@@ -8,6 +8,8 @@ import { useAuth } from "@/context/AuthContext";
 import { canAccessOfficerDashboard } from "@/utils/roleGuard";
 import { getOfficerNotifications } from "@/services/notificationService";
 import ComplaintStatusBadge from "@/components/complaint/ComplaintStatusBadge";
+import PriorityBadge from "@/components/complaint/PriorityBadge";
+import { ensurePriorityFields } from "@/utils/priorityScoring";
 
 export default function OfficerDashboard() {
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -123,31 +125,63 @@ export default function OfficerDashboard() {
             </div>
           ) : (
             <div className="space-y-4">
-              {complaints.map((c) => (
-                <div
-                  key={c.id}
-                  className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs backdrop-blur-sm"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2 mb-2">
-                        <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          {c.category}
-                        </span>
-                        <span className="rounded-md bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900/50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:text-rose-300">
-                          {c.severity} Severity
-                        </span>
-                      </div>
-                      <h3 className="text-xl font-bold text-slate-900 dark:text-white">
-                        {c.title}
-                      </h3>
-                    </div>
-                    <ComplaintStatusBadge status={c.status} />
-                  </div>
+              {complaints.map((c) => {
+                const priority = ensurePriorityFields(c);
+                const isCritical = priority.priorityLevel === "Critical";
+                const recDept = c.recommendedDepartment || priority.recommendedDepartment;
 
-                  <p className="mt-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {c.description}
-                  </p>
+                return (
+                  <div
+                    key={c.id}
+                    className={`rounded-2xl border bg-white dark:bg-slate-900 p-6 shadow-xs backdrop-blur-sm ${
+                      isCritical
+                        ? "border-rose-300 dark:border-rose-800/80 ring-1 ring-rose-500/30"
+                        : "border-slate-200 dark:border-slate-800"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2 mb-2 flex-wrap">
+                          <PriorityBadge
+                            score={priority.priorityScore}
+                            level={priority.priorityLevel}
+                            isProvisional={priority.isProvisional}
+                            needsReview={priority.priorityNeedsReview}
+                            size="sm"
+                          />
+                          <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                            {c.category}
+                          </span>
+                          <span className="rounded-md bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900/50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:text-rose-300">
+                            {c.severity} Severity
+                          </span>
+                          {recDept && (
+                            <span className="rounded-md bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-900/50 px-2 py-0.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                              🏛️ {recDept}
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                          {c.title}
+                          {isCritical && (
+                            <span className="text-xs px-2 py-0.5 rounded bg-rose-600 text-white font-bold tracking-wider">
+                              CRITICAL
+                            </span>
+                          )}
+                        </h3>
+                      </div>
+                      <ComplaintStatusBadge status={c.status} />
+                    </div>
+
+                    <p className="mt-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {c.description}
+                    </p>
+
+                    {priority.priorityReason && (
+                      <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/40 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
+                        <strong>Triage Rationale:</strong> {priority.priorityReason}
+                      </div>
+                    )}
 
                   {c.location && (
                     <div className="mt-3 text-xs font-mono text-slate-500 dark:text-slate-400">
@@ -174,9 +208,10 @@ export default function OfficerDashboard() {
                     >
                       ✓ Mark Resolved
                     </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

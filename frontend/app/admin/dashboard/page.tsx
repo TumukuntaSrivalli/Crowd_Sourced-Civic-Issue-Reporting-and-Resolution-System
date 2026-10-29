@@ -4,10 +4,8 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { createNotification } from "@/services/notificationService";
-import { getAllComplaints, assignComplaintToOfficer } from "@/services/complaintService";
+import { getAllComplaints, refreshAllComplaintsPriority } from "@/services/complaintService";
 import { Complaint } from "@/types/complaint";
-import { officers } from "@/constants/officers";
 import { useAuth } from "@/context/AuthContext";
 import { isAdmin } from "@/utils/roleGuard";
 import ComplaintCard from "@/components/complaint/ComplaintCard";
@@ -19,11 +17,13 @@ const ComplaintMap = dynamic(() => import("@/components/map/ComplaintMap"), {
 export default function AdminDashboard() {
   const [complaints, setComplaints] = useState<(Complaint & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
+  const [recalculating, setRecalculating] = useState(false);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [severityFilter, setSeverityFilter] = useState("All");
+  const [priorityFilter, setPriorityFilter] = useState("All");
 
   const { user } = useAuth();
   const router = useRouter();
@@ -34,31 +34,53 @@ export default function AdminDashboard() {
     }
   }, [user, router]);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const data = await getAllComplaints();
-        setComplaints(data as (Complaint & { id: string })[]);
-      } catch (error) {
-        console.error("Error loading admin complaints:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const loadComplaints = async () => {
+    try {
+      const data = await getAllComplaints();
+      setComplaints(data as (Complaint & { id: string })[]);
+    } catch (error) {
+      console.error("Error loading admin complaints:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    fetchData();
+  useEffect(() => {
+    loadComplaints();
   }, [user]);
+
+  const handleRecalculatePriorities = async () => {
+    try {
+      setRecalculating(true);
+      const res = await refreshAllComplaintsPriority();
+      alert(`Priority scores refreshed for ${res.updated} open complaints.`);
+      await loadComplaints();
+    } catch (err: any) {
+      console.error("Failed to refresh priorities:", err);
+      alert("Recalculation error: " + (err.message || "Failed to update priorities"));
+    } finally {
+      setRecalculating(false);
+    }
+  };
 
   const filteredComplaints = complaints.filter((c) => {
     const matchesSearch =
       (c.title || "").toLowerCase().includes(search.toLowerCase()) ||
-      (c.description || "").toLowerCase().includes(search.toLowerCase());
+      (c.description || "").toLowerCase().includes(search.toLowerCase()) ||
+      (c.recommendedDepartment || "").toLowerCase().includes(search.toLowerCase());
 
     const matchesStatus = statusFilter === "All" || c.status === statusFilter;
     const matchesCategory = categoryFilter === "All" || c.category === categoryFilter;
     const matchesSeverity = severityFilter === "All" || c.severity === severityFilter;
 
-    return matchesSearch && matchesStatus && matchesCategory && matchesSeverity;
+    let matchesPriority = true;
+    if (priorityFilter === "Needs Review") {
+      matchesPriority = Boolean(c.priorityNeedsReview);
+    } else if (priorityFilter !== "All") {
+      matchesPriority = c.priorityLevel === priorityFilter;
+    }
+
+    return matchesSearch && matchesStatus && matchesCategory && matchesSeverity && matchesPriority;
   });
 
   const sortedComplaints = [...filteredComplaints].sort(
@@ -66,11 +88,11 @@ export default function AdminDashboard() {
   );
 
   const total = complaints.length;
+  const criticalPriority = complaints.filter((c) => c.priorityLevel === "Critical" || (c.priorityScore || 0) >= 80).length;
+  const highPriority = complaints.filter((c) => c.priorityLevel === "High" || ((c.priorityScore || 0) >= 60 && (c.priorityScore || 0) < 80)).length;
   const pending = complaints.filter((c) => c.status === "Pending").length;
   const inProgress = complaints.filter((c) => c.status === "In Progress" || c.status === "Assigned").length;
   const resolved = complaints.filter((c) => c.status === "Resolved").length;
-  const highSeverity = complaints.filter((c) => c.severity === "High").length;
-  const duplicates = complaints.filter((c) => c.isDuplicate).length;
 
   if (loading) {
     return (
@@ -96,11 +118,21 @@ export default function AdminDashboard() {
               Command & Dispatch Center
             </h1>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-              Review incoming citizen grievances, manage officer dispatch, and observe live ward status.
+              Review citizen grievances prioritized by AI risk score (0–100), dispatch officers, and monitor municipal resolution.
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={handleRecalculatePriorities}
+              disabled={recalculating}
+              className="rounded-xl border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900 text-sky-800 dark:text-sky-300 font-semibold text-xs px-3.5 py-2.5 transition flex items-center gap-1.5 shadow-xs disabled:opacity-50"
+              title="Recalculate age component and priority scores for all open complaints"
+            >
+              <span>{recalculating ? "⏳" : "⚡"}</span>
+              {recalculating ? "Recalculating..." : "Refresh Priorities"}
+            </button>
+
             <Link
               href="/admin/analytics"
               className="rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-semibold text-xs px-4 py-2.5 shadow-sm transition flex items-center gap-1.5"
@@ -116,8 +148,20 @@ export default function AdminDashboard() {
             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Total</span>
             <div className="text-2xl font-bold mt-1">{total}</div>
           </div>
-          <div className="rounded-xl border border-amber-200 dark:border-amber-900/40 bg-amber-50/50 dark:bg-amber-950/20 p-4 shadow-xs">
-            <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-400 uppercase">Pending</span>
+          <div className="rounded-xl border border-rose-300 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 p-4 shadow-xs ring-1 ring-rose-500/20">
+            <span className="text-[11px] font-semibold text-rose-800 dark:text-rose-400 uppercase flex items-center gap-1">
+              <span>⚡</span> Critical (80-100)
+            </span>
+            <div className="text-2xl font-extrabold mt-1 text-rose-600 dark:text-rose-400">{criticalPriority}</div>
+          </div>
+          <div className="rounded-xl border border-amber-300 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 p-4 shadow-xs">
+            <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-400 uppercase flex items-center gap-1">
+              <span>▲</span> High (60-79)
+            </span>
+            <div className="text-2xl font-extrabold mt-1 text-amber-600 dark:text-amber-400">{highPriority}</div>
+          </div>
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Pending</span>
             <div className="text-2xl font-bold mt-1 text-amber-600 dark:text-amber-400">{pending}</div>
           </div>
           <div className="rounded-xl border border-sky-200 dark:border-sky-900/40 bg-sky-50/50 dark:bg-sky-950/20 p-4 shadow-xs">
@@ -127,14 +171,6 @@ export default function AdminDashboard() {
           <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 shadow-xs">
             <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 uppercase">Resolved</span>
             <div className="text-2xl font-bold mt-1 text-emerald-600 dark:text-emerald-400">{resolved}</div>
-          </div>
-          <div className="rounded-xl border border-rose-200 dark:border-rose-900/40 bg-rose-50/50 dark:bg-rose-950/20 p-4 shadow-xs">
-            <span className="text-[11px] font-semibold text-rose-700 dark:text-rose-400 uppercase">High Severity</span>
-            <div className="text-2xl font-bold mt-1 text-rose-600 dark:text-rose-400">{highSeverity}</div>
-          </div>
-          <div className="rounded-xl border border-purple-200 dark:border-purple-900/40 bg-purple-50/50 dark:bg-purple-950/20 p-4 shadow-xs">
-            <span className="text-[11px] font-semibold text-purple-700 dark:text-purple-400 uppercase">Duplicates</span>
-            <div className="text-2xl font-bold mt-1 text-purple-600 dark:text-purple-400">{duplicates}</div>
           </div>
         </div>
 
@@ -156,14 +192,28 @@ export default function AdminDashboard() {
           <h2 className="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-4">
             Filter & Search Registry
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <input
               type="text"
-              placeholder="Search title, description..."
+              placeholder="Search title, description, department..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-4 py-2.5 text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-sky-500"
             />
+
+            {/* Priority Filter */}
+            <select
+              value={priorityFilter}
+              onChange={(e) => setPriorityFilter(e.target.value)}
+              className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-4 py-2.5 text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-sky-500 font-semibold"
+            >
+              <option value="All">All Priorities (0–100)</option>
+              <option value="Critical">⚡ Critical (80–100)</option>
+              <option value="High">▲ High (60–79)</option>
+              <option value="Medium">● Medium (30–59)</option>
+              <option value="Low">▽ Low (0–29)</option>
+              <option value="Needs Review">⚠️ Needs Review</option>
+            </select>
 
             <select
               value={statusFilter}
@@ -209,7 +259,7 @@ export default function AdminDashboard() {
         <div className="space-y-4">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>
-              Showing <strong>{sortedComplaints.length}</strong> of {complaints.length} complaints (Sorted by AI Priority Score)
+              Showing <strong>{sortedComplaints.length}</strong> of {complaints.length} complaints (Sorted by AI Priority Score descending)
             </span>
           </div>
 

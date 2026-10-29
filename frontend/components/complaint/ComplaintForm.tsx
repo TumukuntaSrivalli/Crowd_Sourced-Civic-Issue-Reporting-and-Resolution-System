@@ -116,9 +116,8 @@ export default function ComplaintForm({
           aiConfidence: aiData.confidence || 0.9,
           aiSummary: aiData.summary || description.slice(0, 100),
           isDuplicate: Boolean(aiData.isDuplicate),
-          department: aiData.department || "Public Works",
+          department: aiData.recommendedDepartment || aiData.department || "Public Works",
           recommendedOfficer: aiData.recommendedOfficer || "Field Officer",
-          priorityScore: aiData.priorityScore || (severity === "High" ? 85 : severity === "Medium" ? 60 : 35),
         });
 
         // 3. Optional: Sync with backend API if deployed and configured
@@ -135,9 +134,8 @@ export default function ComplaintForm({
                 category: aiData.category || category,
                 severity: aiData.severity || severity,
                 status: "Pending",
-                department: aiData.department || "Public Works",
+                department: aiData.recommendedDepartment || "Public Works",
                 location: { latitude, longitude, area: "Municipal Ward" },
-                priorityScore: aiData.priorityScore || 70,
               }),
             }).catch(() => {});
           } catch (_) {}

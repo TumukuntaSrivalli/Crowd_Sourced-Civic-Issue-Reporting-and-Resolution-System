@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build && node scripts/build-dist.js",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test ../tests/priorityScoring.test.js"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.0.0",

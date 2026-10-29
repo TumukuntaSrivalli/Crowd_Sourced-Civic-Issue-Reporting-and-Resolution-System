@@ -6,6 +6,9 @@ import { useParams, useRouter } from "next/navigation";
 import { getComplaintById, deleteComplaint } from "@/services/complaintService";
 import { Complaint } from "@/types/complaint";
 import ComplaintStatusBadge from "@/components/complaint/ComplaintStatusBadge";
+import PriorityBadge from "@/components/complaint/PriorityBadge";
+import PriorityBreakdown from "@/components/complaint/PriorityBreakdown";
+import { ensurePriorityFields } from "@/utils/priorityScoring";
 
 export default function ComplaintDetailsPage() {
   const { id } = useParams();
@@ -80,11 +83,13 @@ export default function ComplaintDetailsPage() {
     );
   }
 
+  const priorityData = ensurePriorityFields(complaint);
+
   return (
     <main className="min-h-screen bg-slate-50 dark:bg-[#07090e] text-slate-900 dark:text-slate-100 py-10 px-4 sm:px-6 lg:px-8 transition-colors duration-200">
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-4xl space-y-6">
         {/* Back navigation */}
-        <div className="mb-6 flex items-center justify-between">
+        <div className="flex items-center justify-between">
           <Link
             href="/complaints"
             className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 transition"
@@ -111,15 +116,29 @@ export default function ComplaintDetailsPage() {
           </div>
         </div>
 
+        {/* Priority Scoring Breakdown Card */}
+        <section aria-label="Complaint Priority Assessment">
+          <PriorityBreakdown complaint={{ ...complaint, ...priorityData }} />
+        </section>
+
         {/* Main Card */}
         <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-md">
           {/* Header */}
           <div className="border-b border-slate-200 dark:border-slate-800 p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-2 flex-wrap">
+                <PriorityBadge
+                  score={priorityData.priorityScore}
+                  level={priorityData.priorityLevel}
+                  isProvisional={priorityData.isProvisional}
+                  needsReview={priorityData.priorityNeedsReview}
+                  size="sm"
+                />
+
                 <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-3 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
                   {complaint.category}
                 </span>
+
                 <span
                   className={`rounded-md px-3 py-1 text-xs font-semibold ${
                     complaint.severity === "High"
@@ -131,9 +150,10 @@ export default function ComplaintDetailsPage() {
                 >
                   {complaint.severity} Severity
                 </span>
-                {complaint.priorityScore && (
-                  <span className="rounded-md bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                    ⭐ Priority {complaint.priorityScore}/100
+
+                {priorityData.recommendedDepartment && (
+                  <span className="rounded-md bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/80 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                    🏛️ {priorityData.recommendedDepartment}
                   </span>
                 )}
               </div>
