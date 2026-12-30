@@ -54,7 +54,7 @@ export default function Home() {
                   href="/login"
                   className="rounded-xl border border-slate-300 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold px-8 py-3.5 shadow-sm hover:-translate-y-0.5 transition duration-200"
                 >
-                  Citizen & Officer Login
+                  Sign In
                 </Link>
               </>
             ) : (
@@ -79,24 +79,29 @@ export default function Home() {
             )}
           </div>
 
-          {/* Quick Metrics Banner */}
-          <div className="mt-16 grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto">
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/60 p-6 backdrop-blur-md shadow-sm">
-              <div className="text-3xl sm:text-4xl font-extrabold text-sky-600 dark:text-sky-400">98.4%</div>
-              <div className="mt-1 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400">AI Triage Accuracy</div>
+          {/* Platform Capabilities & Target Metrics */}
+          <div className="mt-16 max-w-5xl mx-auto">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/60 p-6 backdrop-blur-md shadow-sm">
+                <div className="text-3xl sm:text-4xl font-extrabold text-sky-600 dark:text-sky-400">0–100</div>
+                <div className="mt-1 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400">Priority Scoring Scale</div>
+              </div>
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/60 p-6 backdrop-blur-md shadow-sm">
+                <div className="text-3xl sm:text-4xl font-extrabold text-emerald-600 dark:text-emerald-400">24h</div>
+                <div className="mt-1 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400">Target Critical SLA*</div>
+              </div>
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/60 p-6 backdrop-blur-md shadow-sm">
+                <div className="text-3xl sm:text-4xl font-extrabold text-indigo-600 dark:text-indigo-400">GPS</div>
+                <div className="mt-1 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400">Map-Pinned Reports</div>
+              </div>
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/60 p-6 backdrop-blur-md shadow-sm">
+                <div className="text-3xl sm:text-4xl font-extrabold text-amber-500">Live</div>
+                <div className="mt-1 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400">Cloud Firestore Sync</div>
+              </div>
             </div>
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/60 p-6 backdrop-blur-md shadow-sm">
-              <div className="text-3xl sm:text-4xl font-extrabold text-emerald-600 dark:text-emerald-400">&lt; 24h</div>
-              <div className="mt-1 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400">Avg Resolution SLA</div>
-            </div>
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/60 p-6 backdrop-blur-md shadow-sm">
-              <div className="text-3xl sm:text-4xl font-extrabold text-indigo-600 dark:text-indigo-400">100%</div>
-              <div className="mt-1 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400">GPS Geo-Tagged</div>
-            </div>
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/60 p-6 backdrop-blur-md shadow-sm">
-              <div className="text-3xl sm:text-4xl font-extrabold text-amber-500">Firebase</div>
-              <div className="mt-1 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400">Realtime Cloud DB</div>
-            </div>
+            <p className="mt-3 text-[11px] text-slate-500 dark:text-slate-500">
+              *24h response is an operational service target for Critical-priority complaints, not a guaranteed SLA or audited historical average.
+            </p>
           </div>
         </div>
       </section>
@@ -184,14 +189,24 @@ export default function Home() {
 
       {/* Footer */}
       <footer className="border-t border-slate-200 dark:border-slate-800 py-10 bg-white/70 dark:bg-slate-950/70">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
           <div>
-            © {new Date().getFullYear()} CivicSense Platform. Engineered with Next.js, Firebase, and Tailwind CSS.
+            © {new Date().getFullYear()} CivicSense Platform. Built with Next.js, Firebase, and Tailwind CSS.
           </div>
-          <div className="flex items-center gap-6">
-            <Link href="/login" className="hover:text-slate-900 dark:hover:text-white transition">Citizen Portal</Link>
-            <Link href="/admin/dashboard" className="hover:text-slate-900 dark:hover:text-white transition">Municipal Admin</Link>
-            <Link href="/admin/analytics" className="hover:text-slate-900 dark:hover:text-white transition">Firebase Analytics</Link>
+          <div className="flex flex-wrap items-center justify-center gap-5">
+            <Link href="/privacy" className="hover:text-slate-900 dark:hover:text-white transition">Privacy Policy</Link>
+            <Link href="/terms" className="hover:text-slate-900 dark:hover:text-white transition">Terms of Service</Link>
+            <Link href="/help" className="hover:text-slate-900 dark:hover:text-white transition">Help</Link>
+            <Link href="/contact" className="hover:text-slate-900 dark:hover:text-white transition">Contact</Link>
+            {user?.role === "officer" && (
+              <Link href="/officer/dashboard" className="hover:text-slate-900 dark:hover:text-white transition">Officer Portal</Link>
+            )}
+            {user?.role === "admin" && (
+              <>
+                <Link href="/admin/dashboard" className="hover:text-slate-900 dark:hover:text-white transition">Admin Dashboard</Link>
+                <Link href="/admin/analytics" className="hover:text-slate-900 dark:hover:text-white transition">Analytics</Link>
+              </>
+            )}
           </div>
         </div>
       </footer>

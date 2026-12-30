@@ -16,18 +16,23 @@ export default function OfficerDashboard() {
   const [complaints, setComplaints] = useState<(Complaint & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (user && !canAccessOfficerDashboard(user.role)) {
-      router.push("/dashboard");
+    if (authLoading) return;
+    if (!user) {
+      router.replace("/login");
+      return;
     }
-  }, [user, router]);
+    if (!canAccessOfficerDashboard(user.role)) {
+      router.replace("/dashboard");
+    }
+  }, [user, authLoading, router]);
 
   useEffect(() => {
+    if (authLoading || !user || !canAccessOfficerDashboard(user.role)) return;
     const loadData = async () => {
-      if (!user) return;
       try {
         const [notifs, assigned] = await Promise.all([
           getOfficerNotifications(user.uid),
@@ -43,7 +48,7 @@ export default function OfficerDashboard() {
     };
 
     loadData();
-  }, [user]);
+  }, [user, authLoading]);
 
   const handleStatusUpdate = async (
     id: string,
@@ -61,12 +66,18 @@ export default function OfficerDashboard() {
     }
   };
 
-  if (loading) {
+  if (authLoading || !user || !canAccessOfficerDashboard(user.role) || loading) {
     return (
       <main className="min-h-[80vh] flex items-center justify-center p-8 bg-slate-50 dark:bg-[#07090e]">
         <div className="flex flex-col items-center gap-3 text-slate-600 dark:text-slate-400">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-sky-500 border-t-transparent" />
-          <p className="font-medium text-sm">Loading Officer Field Portal...</p>
+          <p className="font-medium text-sm">
+            {!authLoading && !user
+              ? "Redirecting to sign in..."
+              : !authLoading && user && !canAccessOfficerDashboard(user.role)
+              ? "Unauthorized — redirecting..."
+              : "Loading Officer Field Portal..."}
+          </p>
         </div>
       </main>
     );

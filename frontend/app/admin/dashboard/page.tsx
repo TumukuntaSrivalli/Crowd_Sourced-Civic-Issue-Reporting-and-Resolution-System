@@ -25,14 +25,19 @@ export default function AdminDashboard() {
   const [severityFilter, setSeverityFilter] = useState("All");
   const [priorityFilter, setPriorityFilter] = useState("All");
 
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (user && !isAdmin(user.role)) {
-      router.push("/dashboard");
+    if (authLoading) return;
+    if (!user) {
+      router.replace("/login");
+      return;
     }
-  }, [user, router]);
+    if (!isAdmin(user.role)) {
+      router.replace("/dashboard");
+    }
+  }, [user, authLoading, router]);
 
   const loadComplaints = async () => {
     try {
@@ -46,8 +51,9 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
+    if (authLoading || !user || !isAdmin(user.role)) return;
     loadComplaints();
-  }, [user]);
+  }, [user, authLoading]);
 
   const handleRecalculatePriorities = async () => {
     try {
@@ -94,12 +100,18 @@ export default function AdminDashboard() {
   const inProgress = complaints.filter((c) => c.status === "In Progress" || c.status === "Assigned").length;
   const resolved = complaints.filter((c) => c.status === "Resolved").length;
 
-  if (loading) {
+  if (authLoading || !user || !isAdmin(user.role) || loading) {
     return (
       <main className="min-h-[80vh] flex items-center justify-center p-8 bg-slate-50 dark:bg-[#07090e]">
         <div className="flex flex-col items-center gap-3 text-slate-600 dark:text-slate-400">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-sky-500 border-t-transparent" />
-          <p className="font-medium text-sm">Loading Municipal Admin Control...</p>
+          <p className="font-medium text-sm">
+            {!authLoading && !user
+              ? "Redirecting to sign in..."
+              : !authLoading && user && !isAdmin(user.role)
+              ? "Unauthorized — redirecting..."
+              : "Loading Municipal Admin Control..."}
+          </p>
         </div>
       </main>
     );

@@ -1,7 +1,21 @@
 import { NextResponse } from "next/server";
 import { refreshAllComplaintsPriority } from "@/services/complaintService";
 
-export async function POST() {
+export async function POST(req: Request) {
+  const cronSecret = process.env.CRON_SECRET;
+  const authHeader = req.headers.get("authorization") || "";
+
+  // Require a configured shared secret for server-triggered batch recalculations
+  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+    return NextResponse.json(
+      {
+        error: "Unauthorized",
+        message: "This endpoint requires a valid administrative Bearer token.",
+      },
+      { status: 401 }
+    );
+  }
+
   try {
     const result = await refreshAllComplaintsPriority();
     return NextResponse.json({
@@ -18,4 +32,3 @@ export async function POST() {
     );
   }
 }
-

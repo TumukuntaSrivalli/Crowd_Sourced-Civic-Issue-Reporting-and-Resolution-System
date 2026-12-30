@@ -18,13 +18,15 @@ export interface UserData {
 }
 
 /**
- * Save a new user to Firestore
+ * Save a new user to Firestore.
+ * Self-registered accounts are always created with the "citizen" role.
+ * Officer and admin roles must only be assigned by an administrator via the backend Admin SDK.
  */
-export const createUserProfile = async (user: UserData) => {
+export const createUserProfile = async (user: Omit<UserData, "role"> & { role?: "citizen" }) => {
   await setDoc(doc(db, "users", user.uid), {
     fullName: user.fullName,
     email: user.email,
-    role: user.role,
+    role: "citizen",
     phone: user.phone || "",
     profileImage: user.profileImage || "",
     createdAt: serverTimestamp(),
@@ -47,16 +49,17 @@ export const getUserProfile = async (uid: string) => {
 };
 
 /**
- * Update user profile
+ * Update user profile (strips role so clients cannot self-escalate privileges)
  */
 export const updateUserProfile = async (
   uid: string,
-  data: Partial<UserData>
+  data: Partial<Omit<UserData, "role">>
 ) => {
   const docRef = doc(db, "users", uid);
+  const { role: _ignoredRole, ...safeData } = data as Partial<UserData>;
 
   await updateDoc(docRef, {
-    ...data,
+    ...safeData,
     updatedAt: serverTimestamp(),
   });
 };

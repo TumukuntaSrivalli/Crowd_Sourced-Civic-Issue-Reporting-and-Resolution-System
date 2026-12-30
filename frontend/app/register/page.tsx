@@ -12,7 +12,6 @@ interface RegisterFormData {
   email: string;
   password: string;
   confirmPassword: string;
-  role: "citizen" | "officer";
 }
 
 export default function RegisterPage() {
@@ -25,11 +24,7 @@ export default function RegisterPage() {
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<RegisterFormData>({
-    defaultValues: {
-      role: "citizen",
-    },
-  });
+  } = useForm<RegisterFormData>();
 
   const onSubmit = async (data: RegisterFormData) => {
     setErrorMsg("");
@@ -49,11 +44,13 @@ export default function RegisterPage() {
 
       const user = await registerUser(data.fullName, data.email, data.password);
 
+      // All self-registered accounts are strictly created as "citizen".
+      // Municipal officer/admin accounts can only be provisioned by an administrator.
       await createUserProfile({
         uid: user.uid,
         fullName: data.fullName,
         email: data.email,
-        role: data.role || "citizen",
+        role: "citizen",
       });
 
       alert("Registration successful! Please login.");
@@ -147,17 +144,9 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-              Account Role
-            </label>
-            <select
-              {...register("role")}
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-sky-500 transition"
-            >
-              <option value="citizen">Citizen (Report & Track Issues)</option>
-              <option value="officer">Municipal Officer (Field Resolution)</option>
-            </select>
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-3 text-xs text-slate-600 dark:text-slate-400">
+            New accounts are registered as <strong className="text-slate-800 dark:text-slate-200">Citizen</strong> accounts.
+            Municipal officer and administrator accounts can only be created or approved by an authorized city administrator.
           </div>
 
           <button

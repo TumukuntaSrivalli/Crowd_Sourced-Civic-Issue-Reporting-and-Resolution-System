@@ -61,11 +61,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
         let role: AppUser["role"] = "citizen";
 
         if (userSnap.exists()) {
-          role = userSnap.data()?.role || "citizen";
-        } else if (currentUser.email?.startsWith("admin@")) {
-          role = "admin";
-        } else if (currentUser.email?.startsWith("officer@")) {
-          role = "officer";
+          const docRole = userSnap.data()?.role;
+          if (docRole === "admin" || docRole === "officer" || docRole === "citizen") {
+            role = docRole;
+          }
         }
 
         // 🔥 Build final user object

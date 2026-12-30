@@ -2,13 +2,30 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { getComplaintStats } from "@/services/analyticsService";
+import { useAuth } from "@/context/AuthContext";
+import { isAdmin } from "@/utils/roleGuard";
 
 export default function AnalyticsPage() {
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
   const [stats, setStats] = useState<any>(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      router.replace("/login");
+      return;
+    }
+    if (!isAdmin(user.role)) {
+      router.replace("/dashboard");
+    }
+  }, [user, authLoading, router]);
+
+  useEffect(() => {
+    if (authLoading || !user || !isAdmin(user.role)) return;
     const load = async () => {
       try {
         const data = await getComplaintStats();
@@ -19,7 +36,7 @@ export default function AnalyticsPage() {
     };
 
     load();
-  }, []);
+  }, [user, authLoading]);
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_API_URL || "http://localhost:5000";
   const apiFeedUrl = `${backendUrl}/api/v1/analytics/stats`;
@@ -30,12 +47,18 @@ export default function AnalyticsPage() {
     setTimeout(() => setCopied(false), 2500);
   };
 
-  if (!stats) {
+  if (authLoading || !user || !isAdmin(user.role) || !stats) {
     return (
       <main className="min-h-[80vh] flex items-center justify-center p-8 bg-slate-50 dark:bg-[#07090e]">
         <div className="flex flex-col items-center gap-3 text-slate-600 dark:text-slate-400">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-sky-500 border-t-transparent" />
-          <p className="font-medium text-sm">Aggregating civic analytics from Cloud Firestore...</p>
+          <p className="font-medium text-sm">
+            {!authLoading && !user
+              ? "Redirecting to sign in..."
+              : !authLoading && user && !isAdmin(user.role)
+              ? "Unauthorized — redirecting..."
+              : "Aggregating civic analytics from Cloud Firestore..."}
+          </p>
         </div>
       </main>
     );

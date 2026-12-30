@@ -8,7 +8,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 const compression = require("compression");
 const morgan = require("morgan");
-const { admin, db } = require("./firebaseAdmin");
+const { admin, db, auth } = require("./firebaseAdmin");
 const {
   calculatePriorityScore,
   recommendDepartment,
@@ -145,6 +145,82 @@ const fallbackComplaints = [
 ];
 
 // ---------------------------------------------------------------------------
+// AUTH & ROLE-BASED ACCESS CONTROL MIDDLEWARE
+// ---------------------------------------------------------------------------
+
+/**
+ * Verify Firebase ID Token passed via Authorization: Bearer <token>
+ * Attaches verified req.user = { uid, email, role }
+ */
+async function requireAuth(req, res, next) {
+  const authHeader = req.headers.authorization || "";
+  if (!authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({
+      error: "Authentication required",
+      message: "Missing or invalid Authorization Bearer token.",
+    });
+  }
+
+  const token = authHeader.slice("Bearer ".length).trim();
+  if (!token) {
+    return res.status(401).json({ error: "Authentication token is empty." });
+  }
+
+  if (!auth) {
+    return res.status(503).json({
+      error: "Authentication service unavailable",
+      message: "Firebase Admin Auth is not configured on this server.",
+    });
+  }
+
+  try {
+    const decoded = await auth.verifyIdToken(token);
+    let role = "citizen";
+
+    if (db) {
+      const userDoc = await db.collection("users").doc(decoded.uid).get();
+      if (userDoc.exists) {
+        const storedRole = userDoc.data()?.role;
+        if (storedRole === "admin" || storedRole === "officer" || storedRole === "citizen") {
+          role = storedRole;
+        }
+      }
+    }
+
+    req.user = {
+      uid: decoded.uid,
+      email: decoded.email || "",
+      role,
+    };
+    return next();
+  } catch (err) {
+    console.warn("Token verification failed:", err.message);
+    return res.status(401).json({
+      error: "Invalid or expired token",
+      message: "Please sign in again to obtain a valid session token.",
+    });
+  }
+}
+
+/**
+ * Restrict endpoint access to specific verified roles.
+ */
+function requireRole(...allowedRoles) {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ error: "Authentication required." });
+    }
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({
+        error: "Forbidden",
+        message: "You do not have permission to access this resource.",
+      });
+    }
+    return next();
+  };
+}
+
+// ---------------------------------------------------------------------------
 // ROUTES
 // ---------------------------------------------------------------------------
 
@@ -178,8 +254,8 @@ app.get("/api/v1/complaints/priority-config", (req, res) => {
   });
 });
 
-// 2. GET All Complaints (from Cloud Firestore)
-app.get("/api/v1/complaints", async (req, res) => {
+// 2. GET All Complaints (Staff only: Admin & Officer)
+app.get("/api/v1/complaints", requireAuth, requireRole("admin", "officer"), async (req, res) => {
   try {
     if (db) {
       const snapshot = await db.collection("complaints").orderBy("createdAt", "desc").get();
@@ -218,8 +294,8 @@ app.get("/api/v1/complaints", async (req, res) => {
   res.status(200).json({ complaints: fallbackComplaints, count: fallbackComplaints.length });
 });
 
-// 3. POST New Complaint with Verified Server-Side Priority Score
-app.post("/api/v1/complaints", async (req, res) => {
+// 3. POST New Complaint with Verified Server-Side Priority Score (Authenticated users only)
+app.post("/api/v1/complaints", requireAuth, async (req, res) => {
   try {
     const data = req.body;
     if (!data.title) {
@@ -257,7 +333,8 @@ app.post("/api/v1/complaints", async (req, res) => {
 
     const newRecord = {
       ...cleanData,
-      status: cleanData.status || "Pending",
+      userId: req.user.uid,
+      status: "Pending",
       department: cleanData.department || recommendedDept,
       recommendedDepartment: recommendedDept,
       priorityScore: priorityResult.priorityScore,
@@ -297,8 +374,8 @@ app.post("/api/v1/complaints", async (req, res) => {
   }
 });
 
-// 4. PATCH Complaint Status (Recalculates Priority)
-app.patch("/api/v1/complaints/:id/status", async (req, res) => {
+// 4. PATCH Complaint Status (Staff only: Admin & Officer)
+app.patch("/api/v1/complaints/:id/status", requireAuth, requireRole("admin", "officer"), async (req, res) => {
   try {
     const { id } = req.params;
     const { status } = req.body;
@@ -352,8 +429,8 @@ app.patch("/api/v1/complaints/:id/status", async (req, res) => {
   }
 });
 
-// 5. PATCH Assign Officer
-app.patch("/api/v1/complaints/:id/assign", async (req, res) => {
+// 5. PATCH Assign Officer (Admin only)
+app.patch("/api/v1/complaints/:id/assign", requireAuth, requireRole("admin"), async (req, res) => {
   try {
     const { id } = req.params;
     const { officerId, officerName } = req.body;
@@ -378,8 +455,8 @@ app.patch("/api/v1/complaints/:id/assign", async (req, res) => {
   }
 });
 
-// 6. POST Batch Recalculate Priorities (Age Escalation Refresh)
-app.post("/api/v1/complaints/recalculate-priorities", async (req, res) => {
+// 6. POST Batch Recalculate Priorities (Admin only)
+app.post("/api/v1/complaints/recalculate-priorities", requireAuth, requireRole("admin"), async (req, res) => {
   try {
     let updatedCount = 0;
     if (db) {
@@ -436,8 +513,8 @@ app.post("/api/v1/complaints/recalculate-priorities", async (req, res) => {
   }
 });
 
-// 7. GET Aggregated Civic Analytics
-app.get("/api/v1/analytics/stats", async (req, res) => {
+// 7. GET Aggregated Civic Analytics (Admin only)
+app.get("/api/v1/analytics/stats", requireAuth, requireRole("admin"), async (req, res) => {
   try {
     let list = fallbackComplaints;
 
@@ -488,6 +565,81 @@ app.get("/api/v1/analytics/stats", async (req, res) => {
   } catch (err) {
     console.error("Analytics error:", err);
     res.status(500).json({ error: "Failed to aggregate analytics", message: err.message });
+  }
+});
+
+// 7b. Admin-only: Update a user's role (e.g. approve/promote a citizen to officer)
+app.patch("/api/v1/admin/users/:uid/role", requireAuth, requireRole("admin"), async (req, res) => {
+  try {
+    const { uid } = req.params;
+    const { role } = req.body;
+    const allowedRoles = ["citizen", "officer", "admin"];
+
+    if (!allowedRoles.includes(role)) {
+      return res.status(400).json({ error: "Invalid role. Must be citizen, officer, or admin." });
+    }
+
+    if (!db) {
+      return res.status(503).json({ error: "Firestore is not connected." });
+    }
+
+    await db.collection("users").doc(uid).update({
+      role,
+      updatedAt: new Date().toISOString(),
+    });
+
+    if (auth) {
+      await auth.setCustomUserClaims(uid, { role }).catch(() => {});
+    }
+
+    return res.status(200).json({ success: true, uid, role });
+  } catch (err) {
+    console.error("Role update error:", err);
+    return res.status(500).json({ error: "Failed to update user role", message: err.message });
+  }
+});
+
+// 7c. Admin-only: Provision a new municipal officer account
+app.post("/api/v1/admin/officers", requireAuth, requireRole("admin"), async (req, res) => {
+  try {
+    const { fullName, email, password, department } = req.body;
+    if (!fullName || !email || !password) {
+      return res.status(400).json({ error: "fullName, email, and password are required." });
+    }
+    if (String(password).length < 8) {
+      return res.status(400).json({ error: "Officer password must be at least 8 characters." });
+    }
+    if (!auth || !db) {
+      return res.status(503).json({ error: "Firebase Admin services are not connected." });
+    }
+
+    const userRecord = await auth.createUser({
+      email,
+      password,
+      displayName: fullName,
+    });
+
+    await auth.setCustomUserClaims(userRecord.uid, { role: "officer" }).catch(() => {});
+
+    await db.collection("users").doc(userRecord.uid).set({
+      fullName,
+      email,
+      role: "officer",
+      department: department || "General Department",
+      createdAt: admin.firestore ? admin.firestore.FieldValue.serverTimestamp() : new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+
+    return res.status(201).json({
+      success: true,
+      uid: userRecord.uid,
+      email,
+      role: "officer",
+      message: "Municipal officer account created.",
+    });
+  } catch (err) {
+    console.error("Create officer error:", err);
+    return res.status(500).json({ error: "Failed to create officer account", message: err.message });
   }
 });
 
