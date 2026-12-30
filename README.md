@@ -6,23 +6,9 @@
 [![Node.js Express](https://img.shields.io/badge/API-Node%20Express-green?logo=node.js)](https://nodejs.org/)
 [![Render Deploy](https://img.shields.io/badge/Deploy-Render%20Blueprint-46E3B7?logo=render)](https://render.com/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-CSS%20v4-38B2AC?logo=tailwindcss)](https://tailwindcss.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
 
 > **CivicSense** is an intelligent, crowdsourced civic issue reporting, automated triage, and municipal resolution platform. It bridges citizens and local government authorities through real-time geo-tracking, OpenAI-powered hazard classification, dual Light/Dark mode UI, and a real-time **Firebase Cloud Firestore** backend.
-
----
-
-## 📑 Table of Contents
-
-- [🏛️ System Architecture](#️-system-architecture)
-- [✨ Key Features](#-key-features)
-- [🔥 Firebase Backend & Cloud Architecture](#-firebase-backend--cloud-architecture)
-- [🌓 Dual Mode UI: Light & Dark](#-dual-mode-ui-light--dark)
-- [📁 Project Folder Structure](#-project-folder-structure)
-- [🚀 Quick Start & Local Setup](#-quick-start--local-setup)
-- [📡 API Reference](#-api-reference)
-- [🛡️ Security & Role Guards](#️-security--role-guards)
-- [👥 Contributing & License](#-contributing--license)
 
 ---
 
@@ -259,7 +245,3 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 - **Technologies**: Next.js, React, Tailwind CSS, Firebase (Firestore & Auth), Express, Leaflet, OpenAI.
 
 ---
-
-## 📄 License
-
-This project is open-source and distributed under the [MIT License](LICENSE).
