@@ -12,12 +12,15 @@ interface RegisterFormData {
   email: string;
   password: string;
   confirmPassword: string;
+  acceptPrivacy: boolean;
 }
 
 export default function RegisterPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const {
     register,
@@ -29,13 +32,18 @@ export default function RegisterPage() {
   const onSubmit = async (data: RegisterFormData) => {
     setErrorMsg("");
 
-    if (data.password !== data.confirmPassword) {
-      setErrorMsg("Passwords do not match.");
+    if (!data.acceptPrivacy) {
+      setErrorMsg("Please agree to the Privacy Policy and Terms of Service to continue.");
       return;
     }
 
     if (data.password.length < 6) {
-      setErrorMsg("Password must be at least 6 characters.");
+      setErrorMsg("Password must be at least 6 characters long.");
+      return;
+    }
+
+    if (data.password !== data.confirmPassword) {
+      setErrorMsg("Passwords do not match.");
       return;
     }
 
@@ -77,7 +85,7 @@ export default function RegisterPage() {
             Create an Account
           </h1>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Join the crowdsourced civic action platform
+            Sign up to report and track local civic issues
           </p>
         </div>
 
@@ -123,31 +131,95 @@ export default function RegisterPage() {
               <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
                 Password
               </label>
-              <input
-                type="password"
-                placeholder="••••••••"
-                {...register("password", { required: "Password is required" })}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-500 transition"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  placeholder="••••••••"
+                  autoComplete="new-password"
+                  {...register("password", {
+                    required: "Password is required",
+                    minLength: {
+                      value: 6,
+                      message: "At least 6 characters",
+                    },
+                  })}
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 pl-4 pr-12 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-500 transition"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-500 hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-400"
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+              {errors.password && (
+                <p className="mt-1 text-xs text-rose-500">{errors.password.message}</p>
+              )}
             </div>
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
                 Confirm
               </label>
-              <input
-                type="password"
-                placeholder="••••••••"
-                {...register("confirmPassword", { required: "Confirm password is required" })}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-500 transition"
-              />
+              <div className="relative">
+                <input
+                  type={showConfirmPassword ? "text" : "password"}
+                  placeholder="••••••••"
+                  autoComplete="new-password"
+                  {...register("confirmPassword", { required: "Confirm password is required" })}
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 pl-4 pr-12 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-500 transition"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-500 hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-400"
+                >
+                  {showConfirmPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+              {errors.confirmPassword && (
+                <p className="mt-1 text-xs text-rose-500">{errors.confirmPassword.message}</p>
+              )}
             </div>
           </div>
+
+          {/* Password rules */}
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Password rules: use at least <strong>6 characters</strong> (a mix of letters and numbers is recommended) and make sure both fields match.
+          </p>
 
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-3 text-xs text-slate-600 dark:text-slate-400">
             New accounts are registered as <strong className="text-slate-800 dark:text-slate-200">Citizen</strong> accounts.
             Municipal officer and administrator accounts can only be created or approved by an authorized city administrator.
           </div>
+
+          {/* Privacy Policy & Terms consent */}
+          <label className="flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-400 cursor-pointer">
+            <input
+              type="checkbox"
+              {...register("acceptPrivacy", {
+                required: "You must agree to the Privacy Policy and Terms of Service.",
+              })}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+            />
+            <span>
+              I agree to the{" "}
+              <Link href="/privacy" className="font-semibold text-sky-600 dark:text-sky-400 hover:underline">
+                Privacy Policy
+              </Link>{" "}
+              and{" "}
+              <Link href="/terms" className="font-semibold text-sky-600 dark:text-sky-400 hover:underline">
+                Terms of Service
+              </Link>
+              .
+            </span>
+          </label>
+          {errors.acceptPrivacy && (
+            <p className="text-xs text-rose-500">{errors.acceptPrivacy.message}</p>
+          )}
 
           <button
             type="submit"
