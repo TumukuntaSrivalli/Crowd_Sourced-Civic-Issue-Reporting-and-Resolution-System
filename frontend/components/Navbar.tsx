@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import SignOutButton from "@/components/SignOutButton";
 import ThemeToggle from "@/components/ThemeToggle";
+import LanguageToggle from "@/components/LanguageToggle";
 
 export default function Navbar() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const pathname = usePathname();
 
   const isActive = (path: string) => pathname === path;
@@ -38,9 +41,6 @@ export default function Navbar() {
           <span className="bg-gradient-to-r from-slate-900 via-sky-800 to-indigo-900 dark:from-white dark:via-sky-200 dark:to-indigo-300 bg-clip-text text-transparent font-extrabold text-lg sm:text-xl">
             CivicSense
           </span>
-          <span className="hidden sm:inline-flex items-center rounded-full bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
-            SmartGov
-          </span>
         </Link>
 
         {/* Navigation Links */}
@@ -53,7 +53,18 @@ export default function Navbar() {
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
-            Home
+            {t("navHome")}
+          </Link>
+
+          <Link
+            href="/track"
+            className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+              isActive("/track")
+                ? "bg-slate-100 dark:bg-slate-800 text-sky-600 dark:text-sky-400 font-semibold"
+                : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white"
+            }`}
+          >
+            {t("navTrack")}
           </Link>
 
           {user && (
@@ -65,7 +76,7 @@ export default function Navbar() {
                   : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
-              Dashboard
+              {t("navDashboard")}
             </Link>
           )}
 
@@ -80,7 +91,7 @@ export default function Navbar() {
                     : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
-                Report Issue
+                {t("navReport")}
               </Link>
               <Link
                 href="/complaints"
@@ -90,7 +101,7 @@ export default function Navbar() {
                     : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
-                My Complaints
+                {t("navMyComplaints")}
               </Link>
             </>
           )}
@@ -106,7 +117,7 @@ export default function Navbar() {
                     : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
-                Admin Control
+                {t("navAdmin")}
               </Link>
               <Link
                 href="/admin/analytics"
@@ -116,7 +127,7 @@ export default function Navbar() {
                     : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
-                Municipal Analytics
+                {t("navAnalytics")}
               </Link>
             </>
           )}
@@ -131,29 +142,29 @@ export default function Navbar() {
                   : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
-              Officer Portal
+              {t("navOfficer")}
             </Link>
           )}
         </nav>
 
         {/* Right Action Bar */}
-        <div className="flex items-center gap-3">
-          {/* Light / Dark Mode Switcher */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          <LanguageToggle />
           <ThemeToggle />
 
           {!user ? (
             <div className="flex items-center gap-2">
               <Link
                 href="/login"
-                className="rounded-xl px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                className="rounded-xl px-3 sm:px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
               >
-                Log in
+                {t("navLogin")}
               </Link>
               <Link
                 href="/register"
-                className="rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:from-sky-600 hover:to-indigo-700 transition"
+                className="hidden sm:inline-block rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:from-sky-600 hover:to-indigo-700 transition"
               >
-                Get Started
+                {t("navGetStarted")}
               </Link>
             </div>
           ) : (

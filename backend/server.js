@@ -254,6 +254,104 @@ app.get("/api/v1/complaints/priority-config", (req, res) => {
   });
 });
 
+// Helper: Strip all personal details (PII) for public tracking & map views
+function toPublicComplaint(id, data) {
+  const lat = Number(data?.location?.latitude);
+  const lng = Number(data?.location?.longitude);
+  const hasLocation = Number.isFinite(lat) && Number.isFinite(lng);
+
+  let priorityScore = typeof data?.priorityScore === "number" ? data.priorityScore : undefined;
+  let priorityLevel = data?.priorityLevel;
+  let recommendedDepartment = data?.recommendedDepartment || data?.department;
+
+  if (typeof priorityScore !== "number") {
+    const computed = calculatePriorityScore({
+      title: data?.title,
+      description: data?.description,
+      category: data?.category,
+      severity: data?.severity,
+      status: data?.status,
+      createdAt: data?.createdAt,
+      aiCategory: data?.aiCategory,
+      aiSeverity: data?.aiSeverity,
+      aiConfidence: data?.aiConfidence,
+    });
+    priorityScore = computed.priorityScore;
+    priorityLevel = computed.priorityLevel;
+    recommendedDepartment = recommendedDepartment || computed.recommendedDepartment;
+  }
+
+  return {
+    id,
+    title: data?.title || "Civic Issue",
+    category: data?.category || data?.aiCategory || "Other",
+    severity: data?.severity || data?.aiSeverity || "Low",
+    status: data?.status || "Pending",
+    priorityScore,
+    priorityLevel: priorityLevel || getPriorityLevel(priorityScore),
+    recommendedDepartment: recommendedDepartment || "Department Review Required",
+    // Round coordinates to 3 decimals (~110m) so exact private addresses aren't exposed
+    location: hasLocation
+      ? {
+          latitude: Number(lat.toFixed(3)),
+          longitude: Number(lng.toFixed(3)),
+        }
+      : null,
+    createdAt: data?.createdAt?.toDate
+      ? data.createdAt.toDate().toISOString()
+      : data?.createdAt?.seconds
+      ? new Date(data.createdAt.seconds * 1000).toISOString()
+      : data?.createdAt || null,
+    updatedAt: data?.updatedAt?.toDate
+      ? data.updatedAt.toDate().toISOString()
+      : data?.updatedAt?.seconds
+      ? new Date(data.updatedAt.seconds * 1000).toISOString()
+      : data?.updatedAt || null,
+  };
+}
+
+// 1b. PUBLIC Read-Only Complaints (no personal details, safe for homepage map)
+app.get("/api/v1/public/complaints", async (req, res) => {
+  try {
+    if (db) {
+      const snapshot = await db.collection("complaints").orderBy("createdAt", "desc").limit(100).get();
+      const complaints = snapshot.docs.map((doc) => toPublicComplaint(doc.id, doc.data()));
+      return res.status(200).json({ complaints, count: complaints.length });
+    }
+  } catch (err) {
+    console.warn("Public complaints fetch fallback:", err.message);
+  }
+
+  const publicFallback = fallbackComplaints.map((c) => toPublicComplaint(c.id, c));
+  return res.status(200).json({ complaints: publicFallback, count: publicFallback.length });
+});
+
+// 1c. PUBLIC Track Single Complaint by ID (no personal details)
+app.get("/api/v1/public/complaints/:id", async (req, res) => {
+  const { id } = req.params;
+  if (!id || id.length > 128) {
+    return res.status(400).json({ error: "Invalid complaint ID." });
+  }
+
+  try {
+    if (db) {
+      const docSnap = await db.collection("complaints").doc(id).get();
+      if (!docSnap.exists) {
+        return res.status(404).json({ error: "Complaint not found." });
+      }
+      return res.status(200).json({ complaint: toPublicComplaint(docSnap.id, docSnap.data()) });
+    }
+  } catch (err) {
+    console.warn("Public complaint lookup fallback:", err.message);
+  }
+
+  const match = fallbackComplaints.find((c) => c.id === id);
+  if (!match) {
+    return res.status(404).json({ error: "Complaint not found." });
+  }
+  return res.status(200).json({ complaint: toPublicComplaint(match.id, match) });
+});
+
 // 2. GET All Complaints (Staff only: Admin & Officer)
 app.get("/api/v1/complaints", requireAuth, requireRole("admin", "officer"), async (req, res) => {
   try {
