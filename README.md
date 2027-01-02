@@ -222,23 +222,6 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ---
 
-## 📡 API Reference
-
-### Health & Status
-- `GET /` — Backend status & service information
-- `GET /health` — Liveness probe (uptime & Firebase connection)
-
-### Complaints API
-- `GET /api/v1/complaints` — Retrieve complaints from Cloud Firestore
-- `POST /api/v1/complaints` — Create a new civic complaint
-- `PATCH /api/v1/complaints/:id/status` — Update resolution status (`Pending`, `In Progress`, `Resolved`)
-- `PATCH /api/v1/complaints/:id/assign` — Assign complaint to an officer
-
-### Analytics API
-- `GET /api/v1/analytics/stats` — Live analytics aggregated from Firestore
-
----
-
 ## 👥 Authors & Acknowledgments
 
 - **Lead Developer**: Tumukunta Srivalli ([@TumukuntaSrivalli](https://github.com/TumukuntaSrivalli))
